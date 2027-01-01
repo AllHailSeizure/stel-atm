@@ -125,7 +125,8 @@ def _ray(flux, depth, condition, incident, mu):
     v = _positive(mu, "outgoing mu")
     if v > 1:
         raise ValueError("outgoing mu must be <= 1")
-    a, b = flux/(2*math.pi), (flux/math.pi)*.75
+    a = _positive(flux/(2*math.pi), "surface source")
+    b = _positive((flux/math.pi)*.75, "affine source slope")
     if depth is None:
         return _finite_real(a+b*v, "emergent intensity")
     source_bottom = _finite_real(a+b*depth, "bottom source")

@@ -2,3 +2,4 @@ include AGENTS.md CONTRIBUTING.md LICENSE.md README.md
 recursive-include scripts *.py
 recursive-include tests *.py
 include docs/m1-reference.md scripts/reference_cases/grey-m1.json
+include docs/portable-atmosphere.md scripts/reference_cases/grey-config-example.json

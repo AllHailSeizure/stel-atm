@@ -3,9 +3,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "sim-template"
+name = "stel-atm"
 version = "0.0.0"
-description = "A starting point for a scientific simulation"
+description = "Independent stellar atmosphere and emergent radiation reference engine"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

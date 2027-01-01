@@ -1,5 +1,8 @@
 """Check a wheel or sdist installation from outside the source checkout."""
+import subprocess
+import sys
 import sysconfig
+from tempfile import TemporaryDirectory
 import tomllib
 from importlib import import_module
 from importlib.metadata import version
@@ -21,6 +24,17 @@ def main():
     if not (package.__version__ == version(name) == project["version"]):
         raise SystemExit("Package, installed metadata and project versions must agree")
     print(f"Verified {name} {package.__version__} at {path}")
+    # Exercise the actual installed command and module outside the checkout.
+    config = root / "scripts/reference_cases/grey-config-example.json"
+    console = Path(sysconfig.get_path("scripts")) / (
+        "stel-atm.exe" if sys.platform == "win32" else "stel-atm")
+    with TemporaryDirectory(prefix="stel-atm-smoke-") as directory:
+        target = Path(directory) / "atmosphere.json"
+        subprocess.run([str(console), "solve", "--config", str(config),
+                        "--output", str(target)], cwd=directory, check=True)
+        subprocess.run([sys.executable, "-I", "-m", "stel_atm", "verify",
+                        "--profile", str(target)], cwd=directory, check=True)
+        print("Installed standalone atmosphere CLI solved and verified example")
 
 
 if __name__ == "__main__":

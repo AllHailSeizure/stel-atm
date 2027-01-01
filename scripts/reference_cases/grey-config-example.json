@@ -1,0 +1,28 @@
+{
+  "schema": "stel-atm-grey-config-v1",
+  "model": "plane_parallel_static_eddington_grey_ideal_gas",
+  "units": {
+    "tau": "1",
+    "matching_tau": "1",
+    "teff_K": "K",
+    "gravity_cm_s2": "cm s^-2",
+    "opacity_cm2_g": "cm^2 g^-1",
+    "mean_molecular_weight": "1",
+    "top_pressure_dyn_cm2": "dyn cm^-2",
+    "bottom_intensity_erg_s_cm2_sr": "erg s^-1 cm^-2 sr^-1"
+  },
+  "tau": [0, 0.000001, 0.001, 0.1, 0.6666666666666666, 1, 10, 100],
+  "matching_tau": [0.6666666666666666, 10, 100],
+  "teff_K": 5772,
+  "gravity_cm_s2": 27400,
+  "opacity_cm2_g": 0.34,
+  "mean_molecular_weight": 0.61,
+  "top_pressure_dyn_cm2": 10,
+  "geometry_subdivisions": 512,
+  "manufactured_only": false,
+  "radiation": {
+    "angular_nodes": 256,
+    "bottom_condition": "continuation",
+    "bottom_intensity_erg_s_cm2_sr": null
+  }
+}

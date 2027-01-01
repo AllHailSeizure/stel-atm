@@ -29,3 +29,86 @@ All five numbered issues pass installed-package tests, independent analytic/dire
 - Eddington grey boundary approximation and atmosphere pressure conventions: [MESA 26.4.1, T(tau) Atmospheres](https://docs.mesastar.org/en/26.4.1/atm/t-tau.html).
 - Distinguish exact grey atmosphere/Hopf function from Eddington approximation: E. Hopf, *Remarks on the Schwarzschild-Milne Model of the Outer Layers of a Star*, MNRAS 90 (1930), [original article](https://academic.oup.com/mnras/article-pdf/90/3/287/3809124/mnras90-0287.pdf).
 - Later real spectral validation sources to investigate, not implemented/frozen M1 inputs: [MESA atmosphere controls](https://docs.mesastar.org/en/26.4.1/reference/controls.html) (PHOENIX/Castelli–Kurucz tables and opacity options).
+
+### M1.1 frozen case matrix (before any solver implementation)
+
+Machine-readable inputs: [grey-m1.json](../scripts/reference_cases/grey-m1.json).
+The constants are fixed in cgs to the listed digits (2022 CODATA atomic mass
+unit, exact SI k_B and c converted to cgs, and rounded Stefan-Boltzmann
+constant); do not change them between reference and production. The matrix
+specifies both signed propagation directions at fractional depths
+0, 1/8, 1/2, 7/8, 1, with every independent combination of upper and lower
+boundary choices. The bottom and top "local_source" choices mean S(D) and
+S(0), respectively. Additional near-grazing |mu|=1e-4 is a limit control.
+
+For a finite slab at depth t and v=|mu|>0, the direct integral is
+I_out(t,v)=I_b exp[-(D-t)/v]+integral from t to D of S(s) exp[-(s-t)/v] ds/v;
+I_in(t,-v)=I_top exp[-t/v]+integral from 0 to t of S(s) exp[-(t-s)/v] ds/v.
+These explicit orientations avoid an implicit sign flip. Affine analytic
+values use a shifted origin at t; the independent quadrature evaluates
+the supplied continuous source directly, not the production cell integrator.
+
+The nonlinear source functions, both boundary values, angles and 16/32/64/128
+uniform meshes are frozen in the manifest. Use all five fractional depths
+and both directions. Keep the third source and its extra angles out of
+implementation tuning; evaluate it only after the implementation is frozen.
+Record observed convergence/order regardless of whether the gate passes.
+Use abs(error)/max(abs(reference),1e-14) for nonzero references; exact zero
+has the explicit absolute 1e-14 gate. No absolute tolerance may be substituted
+for the nonlinear relative gate.
+
+For hydrostatics, set positive geometric depth d measured inward from tau=0:
+d=-(z-z_top), d(0)=0, with z still increasing outward. Independently integrate
+d(depth)/d(tau)=1/(kappa*rho). The frozen nested subdivisions on each
+interval are uniform in x=log(P/P_top). Compare every nonzero requested
+depth to direct reference and the previous nested solution (each <=1e-5);
+depth at zero must be exactly zero. This prevents a huge deep reference
+from hiding errors in the shallow layers. Report Gamma=kappa*F/(c*g)
+and distinguish numerical-only controls outside Gamma<=0.01. The manifest
+contains a high-acceleration manufactured negative applicability case; invalid
+scalar, grid, direction, source, boundary and metadata cases must raise rather
+than silently repair or replace inputs. Quoted NaN/Infinity tokens mean actual
+nonfinite floats for API tests (strict JSON must reject them).
+
+For angular integration use 8/16/32 point Gauss-Legendre angular quadrature
+(or equivalent independently refined rules with those total node counts).
+For each finite depth, explicit bottom options are zero, 0.7 F/pi, and
+the exact continuation a+b(D+mu), with a=F/(2*pi), b=3F/(4*pi).
+For finite slabs use 32/64/128/256 nodes (the angular boundary layer is not
+polynomial). The final angular resolution must meet the declared relative gate; report
+all refinements. The semi-infinite surface reference has no irradiation,
+I_in=0 and J(0)=0.5 integral_0^1 I_out dmu=7F/(16*pi), so the *prescribed*
+Eddington B(0)=F/(2*pi) gives (J-B)/B=-1/8. This is a known residual, not
+an equilibrium accuracy target. Hopf uses a different flux normalization
+in his original paper; here F is the actual physical flux.
+
+For the independent reference, integrate in ray optical distance u,
+rather than a production recurrence. Composite eight-point Gauss-Legendre
+panels of widths <=1 and <=0.5 are compared; the positive exponential
+tail beyond u=64 contributes at most max(S)*exp(-64) for these bounded
+sources. For nonlinear sources additionally cap each panel in source depth
+at 0.05 and 0.025 respectively. The original unit-width quadrature was
+insufficient for the localized transition (4.56e-4 reference disagreement);
+only the *reference integration precision* was tightened before any solver
+existed. No production gate was changed. Verify agreement <=1e-10 relative on nonzero finite references;
+never omit the attenuated incident boundary term. The reference script
+reports compact diagnostics, not generated field arrays. The scripts and
+manifest are staged for the isolated installed-package tests, keeping
+references independent of the future package implementation.
+
+Reference specification only; no solver or realistic spectrum is yet
+qualified. Sources: [MESA 26.4.1 T(tau)](https://docs.mesastar.org/en/26.4.1/atm/t-tau.html),
+[Hopf (1930)](https://academic.oup.com/mnras/article-pdf/90/3/287/3809124/mnras90-0287.pdf),
+[NIST 2022 CODATA](https://physics.nist.gov/cuu/Constants/index.html).
+
+For the finite flux reference, compare direct continuous-source quadrature
+over angle (64 composite eight-node panels) to the analytic semi-infinite
+flux plus the independently integrated finite boundary correction (128
+panels). Reference-only precision was increased once from 32/64, whose
+agreement was 1.47e-10, to 64/128 before any solver existed. The frozen
+production angular meshes and tolerance remain unchanged.
+
+Reproduce the independent checks with
+`python scripts/verify_grey_reference.py`. This prints 24 static, 2520 signed
+affine and 200 nonlinear reference controls, nine matching-depth values,
+12 finite-flux values and residuals without importing a solver.

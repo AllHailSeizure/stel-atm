@@ -1,0 +1,58 @@
+{
+  "protocol": "stel-atm-grey-m1-v1",
+  "scope": "manufactured numerical verification, not physical stellar-atmosphere validation",
+  "constants_cgs": {"k_B": 1.380649e-16, "m_u": 1.66053906892e-24, "c": 29979245800.0, "sigma_SB": 5.670374419e-5},
+  "static": {
+    "columns": ["teff_K", "gravity_cm_s2", "opacity_cm2_g", "mean_molecular_weight", "top_pressure_dyn_cm2"],
+    "cases": [[4500,10000,0.1,1.3,10], [5772,27400,0.34,0.61,10], [10000,100000,0.2,0.6,100]],
+    "tau": [0,1e-6,0.001,0.1,0.6666666666666666,1,10,100],
+    "geometry_subdivisions_per_interval_log_pressure": [64,128,256,512],
+    "relative_point_gate": 1e-10,
+    "positive_scale_floor": 1e-30,
+    "geometry_relative_gate": 1e-5,
+    "max_radiative_acceleration_fraction": 0.01
+  },
+  "slab": {
+    "depth": [1e-8,0.001,0.1,1,10,100],
+    "abs_mu": [0.01,0.1,0.25,0.5,0.9,1],
+    "extra_grazing_abs_mu": [0.0001],
+    "sample_depth_fractions": [0,0.125,0.5,0.875,1],
+    "affine_coefficients_a_b": [[1,0],[1,0.2]],
+    "bottom_and_top_boundary_choices": [0,0.7,"local_source"],
+    "uniform_subdivision": [1,2,8,64],
+    "relative_gate": 1e-8,
+    "normalization_floor": 1e-14,
+    "zero_reference_absolute_gate": 1e-14
+  },
+  "nonlinear": {
+    "meshes": [16,32,64,128],
+    "relative_gate": 1e-4,
+    "cases": [
+      {"id":"quadratic","depth":1,"source":"1 + 0.2*t + 0.05*t*t","top":0.19,"bottom":0.7,"abs_mu":[0.01,0.1,0.25,0.5,0.9,1]},
+      {"id":"localized_transition","depth":1,"source":"1 + 0.12*tanh((t - 0.35)/0.1) + 0.03*t","top":0.19,"bottom":0.7,"abs_mu":[0.01,0.1,0.25,0.5,0.9,1]},
+      {"id":"frozen_holdout","depth":0.8,"source":"1.1 + 0.18*sin(3*pi*t) + 0.07*t**3","top":0.19,"bottom":0.37,"abs_mu":[0.01,0.037,0.1,0.25,0.5,0.73,0.9,1]}
+    ]
+  },
+  "limb": {
+    "flux_normalization": 1,
+    "angular_nodes": [8,16,32],
+    "finite_angular_nodes": [32,64,128,256],
+    "finite_depth": [0.1,1,10,100],
+    "bottom_choices": [0,"0.7*F/pi","exact_outward_continuation"],
+    "relative_gate": 1e-8,
+    "surface_J_minus_B_over_B": -0.125,
+    "isotropic_I": 1,
+    "Teff_scale_flux_ratio": 16
+  },
+  "invalid_controls": {
+    "static_scalar_each": [0,-1,"NaN","Infinity","-Infinity"],
+    "super_eddington_manufactured": [100000,1000,0.34,0.61,10],
+    "tau_grids": [[],[0],[0,0],[0,1,0.5],[-1,0],[0,"NaN"],[0,"Infinity"],[0.1,1]],
+    "mu": [0,-1.1,1.1,"NaN","Infinity","-Infinity"],
+    "intensity_or_source": [-1,"NaN","Infinity","-Infinity"],
+    "boundary": ["omitted","unsupported","inconsistent_shape"],
+    "handoff": ["missing_units","wrong_units","unknown_model","nonfinite","unordered","missing_provenance","mismatched_matching_depth"]
+  },
+  "handoff": {"matching_tau": [0.6666666666666666,10,100], "reject_unknown_units_or_model": true, "require_provenance": true},
+  "independent_reference": {"quadrature_order":8,"finite_flux_reference_panel_counts":[64,128],"scaled_optical_distance_limit":64,"max_panel_width_pair":[1,0.5],"nonlinear_max_source_depth_panel_width_pair":[0.05,0.025],"reference_agreement_relative":1e-10}
+}

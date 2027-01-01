@@ -54,6 +54,16 @@ jobs:
         run: |
           python -m pip install build
           python -m build --outdir "$RUNNER_TEMP/test-dist"
+          # Execute the independent reference from the actual source archive.
+          # Checkout-staged tests alone cannot detect omitted reference fixtures.
+          source_artifact=("$RUNNER_TEMP/test-dist/"*.tar.gz)
+          test "${#source_artifact[@]}" = 1
+          test -f "${source_artifact[0]}"
+          python -m tarfile -e "${source_artifact[0]}" "$RUNNER_TEMP/reference-sdist"
+          reference_script=("$RUNNER_TEMP/reference-sdist/"*/scripts/verify_grey_reference.py)
+          test "${#reference_script[@]}" = 1
+          test -f "${reference_script[0]}"
+          python "${reference_script[0]}"
       - name: Run full suite against each isolated installed distribution
         run: |
           # Check both artifacts separately; editable installs can conceal omissions.

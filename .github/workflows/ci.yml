@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Run repository hygiene
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            python scripts/repo_hygiene.py --diff-base "$BASE_SHA"
+          else
+            python scripts/repo_hygiene.py
+          fi
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python scripts/prepare_package.py
+      - name: Build distributions for installed-package tests
+        run: |
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/test-dist"
+      - name: Run full suite against each isolated installed distribution
+        run: |
+          # Check both artifacts separately; editable installs can conceal omissions.
+          for kind in whl tar.gz; do
+            artifact=("$RUNNER_TEMP/test-dist/"*."$kind")
+            test "${#artifact[@]}" = 1
+            test -f "${artifact[0]}"
+            python -m venv "$RUNNER_TEMP/installed-tests-$kind"
+            py="$RUNNER_TEMP/installed-tests-$kind/bin/python"
+            "$py" -m pip install "${artifact[0]}[dev]"
+            "$py" scripts/installed_tests.py
+          done

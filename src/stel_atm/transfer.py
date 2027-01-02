@@ -137,15 +137,28 @@ def _long_weights(x: float) -> tuple[float, ...]:
     return tuple(w / norm for w in weights)
 
 
+def _transmitted(incoming: float, x: float) -> float:
+    # exp(-x) can be subnormal or zero while incoming*exp(-x) is
+    # representable. Split off up to two normal exponential factors.
+    # Beyond these factors, any further attenuation underflow also
+    # makes the product unrepresentable even for the largest float.
+    remaining = x
+    for _ in range(2):
+        if remaining <= 700.:
+            break
+        incoming *= math.exp(-700.)
+        remaining -= 700.
+    return incoming * math.exp(-remaining)
+
+
 def _advance(incoming: float, controls: tuple[float, ...], x: float) -> float:
     # controls[0] is nearest the output node, controls[3] the incident node.
     weights = _short_weights(x) if x <= 4 else _long_weights(x)
-    attenuation = math.exp(-x)
     emitted = -math.expm1(-x)
     # Weight each term before summing so nonnegative values near the highest
     # representable float do not overflow through an unweighted intermediate.
     try:
-        result = math.fsum([attenuation * incoming]
+        result = math.fsum([_transmitted(incoming, x)]
                            + [emitted * (w * s) for w, s in zip(weights, controls)])
     except OverflowError as exc:
         raise ValueError("intensity exceeds supported floating-point range") from exc

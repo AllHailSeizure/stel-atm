@@ -237,4 +237,11 @@ def solve_surface_response(request: dict) -> dict:
         "units": dict(RESPONSE_UNITS), "provenance": _provenance(),
     }
     response["response_sha256"] = _digest(response)
+    # Adjacent refinement alone can accidentally agree while both meshes are
+    # biased. Apply the independent consumer qualification (including direct
+    # depth quadrature) before returning a compatible response. Import here
+    # because the verifier imports the response schema and error type; the
+    # verifier never calls the producer or its diagnostics arithmetic.
+    from .surface_verify import verify_surface_response
+    verify_surface_response(snapshot, response)
     return response

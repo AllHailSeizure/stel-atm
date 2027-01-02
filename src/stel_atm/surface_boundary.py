@@ -282,8 +282,16 @@ def derive_surface_request(request: dict) -> SurfaceRequestState:
         reasons.append("implied top pressure must be positive")
     if gamma > GAMMA_MAX:
         reasons.append("radiative acceleration fraction Gamma exceeds .01")
+    # Keep the frozen floored residuals on the wire, but a positive
+    # physical identity must also satisfy the same dimensionless tolerance
+    # even when the expected magnitude is below the reporting floor.
+    identities = {
+        "pressure": (p_match, p), "temperature": (temp, t),
+        "density": (density, rho), "endpoint_eos_density": (ideal, rho),
+    }
     for quantity, residual in residuals.items():
-        if residual > POINT_RELATIVE:
+        actual, expected = identities[quantity]
+        if residual > POINT_RELATIVE or abs(actual-expected)/expected > POINT_RELATIVE:
             reasons.append(f"{quantity} mismatch at matching state")
     if reasons:
         raise SurfaceRequestError(reasons, diagnostics)

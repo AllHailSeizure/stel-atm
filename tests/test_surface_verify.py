@@ -360,3 +360,60 @@ def test_strict_fields_numbers_parse_and_existing_output(good,tmp_path):
     with pytest.raises(SurfaceResponseError):
         verify.write_surface_response(nonexistent,fake,request=POSITIVES[1])
     assert not nonexistent.exists()
+
+def _tiny_positive_surface_request(scale=1e-48):
+    # Manufacture an endpoint with independently computed positive values;
+    # scale the optical-depth/pressure mesh without changing stellar M/R/L.
+    request = deepcopy(POSITIVES[0])
+    e, a = request["endpoint"], request["atmosphere"]
+    c = request["eos"]["constants_cgs"]
+    k = request["opacity"]["opacity_cm2_g"]
+    mu = request["composition"]["mean_molecular_weight"]
+    a["tau"] = [t*scale for t in a["tau"]]
+    a["top_pressure_dyn_cm2"] *= scale
+    e["matching_tau"] = a["tau"][-1]
+    g = c["G"]*e["mass_g"]/e["radius_cm"]**2
+    F = e["luminosity_erg_s"]/(4*math.pi*e["radius_cm"]**2)
+    e["temperature_K"] = (F/c["sigma_SB"])**.25*(.5+.75*e["matching_tau"])**.25
+    e["gas_pressure_dyn_cm2"] = a["top_pressure_dyn_cm2"]+g*e["matching_tau"]/k
+    e["density_g_cm3"] = e["gas_pressure_dyn_cm2"]*mu*c["m_u"]/(c["k_B"]*e["temperature_K"])
+    recipe = {"base":POSITIVES[0]["request_sha256"], "tau_pressure_scale":scale}
+    request["provenance"].update(case_id="tiny_positive_manufactured",source_sha256=digest(recipe))
+    return seal_request(request)
+
+
+@pytest.mark.parametrize("factor",[2.,100.])
+def test_positive_endpoint_identities_cannot_hide_below_diagnostic_floor(factor,monkeypatch):
+    good_request = _tiny_positive_surface_request()
+    response = solve_surface_response(good_request)
+    verify.verify_surface_response(good_request,response)
+    bad = deepcopy(good_request)
+    bad["endpoint"]["gas_pressure_dyn_cm2"] *= factor
+    bad = seal_request(bad)
+    actual = response["matching"]["pressure_dyn_cm2"]
+    claimed = bad["endpoint"]["gas_pressure_dyn_cm2"]
+    assert abs(actual-claimed)/max(claimed,verify.POSITIVE_FLOOR) < verify.POINT_RELATIVE
+    assert abs(actual-claimed)/claimed > .49
+    with pytest.raises(SurfaceRequestError,match="pressure mismatch"):
+        derive_surface_request(bad)
+    with pytest.raises(SurfaceRequestError,match="pressure mismatch"):
+        solve_surface_response(bad)
+    # A consumer also rejects the unchanged physical profile paired with a
+    # newly sealed incompatible request. Stub only request admission to
+    # prove the independent endpoint guard, not merely the shared validator.
+    state = derive_surface_request(good_request)
+    mutated = deepcopy(response)
+    mutated["request"] = bad
+    q = verify._decimal_endpoint(bad)
+    d = mutated["diagnostics"]
+    d["top_pressure_implied_dyn_cm2"] = q["implied_top"]
+    d["density_endpoint_eos_g_cm3"] = q["endpoint_eos"]
+    d["relative_residuals"]["pressure"] = abs(actual-claimed)/verify.POSITIVE_FLOOR
+    rho = bad["endpoint"]["density_g_cm3"]
+    d["relative_residuals"]["endpoint_eos_density"] = abs(q["endpoint_eos"]-rho)/verify.POSITIVE_FLOOR
+    reseal(mutated,"response_sha256")
+    with pytest.raises(SurfaceRequestError,match="pressure mismatch"):
+        verify.verify_surface_response(bad,mutated)
+    monkeypatch.setattr(verify,"derive_surface_request",lambda request:state)
+    with pytest.raises(SurfaceResponseError,match="independent pressure positive identity mismatch"):
+        verify.verify_surface_response(bad,mutated)

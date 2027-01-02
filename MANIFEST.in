@@ -3,3 +3,4 @@ recursive-include scripts *.py
 recursive-include tests *.py
 include docs/m1-reference.md scripts/reference_cases/grey-m1.json
 include docs/portable-atmosphere.md scripts/reference_cases/grey-config-example.json
+include docs/m2-surface-boundary.md scripts/reference_cases/surface-boundary-m2.json

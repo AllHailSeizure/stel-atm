@@ -341,3 +341,18 @@ def test_no_arithmetic_overflow_underflow_or_coordinate_collapse():
             boundary.validate_surface_request(altered(("endpoint","radius_cm"),radius))
     with pytest.raises(ValueError):
         boundary.validate_surface_request(altered(("endpoint","luminosity_erg_s"),1e-320))
+
+def test_file_underflow_cannot_be_rehashed_as_exact_zero(tmp_path):
+    request=deepcopy(positives[0])
+    request["atmosphere"]["top_incoming_erg_s_cm2_sr"]=0.0
+    request=seal_request(request)
+    document=json.dumps(request)
+    # Hash continues to be the valid hash of zero, but the wire value
+    # is strictly nonzero and outside the representable numeric range.
+    document=document.replace('"top_incoming_erg_s_cm2_sr": 0.0',
+                              '"top_incoming_erg_s_cm2_sr": 1e-999')
+    assert "1e-999" in document
+    path=tmp_path/"underflow.json"
+    path.write_text(document,encoding="utf-8")
+    with pytest.raises(ValueError,match="representable range"):
+        boundary.read_surface_request(path)

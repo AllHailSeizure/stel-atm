@@ -7,11 +7,13 @@ profile/response qualification; a valid request alone is not compatibility
 with a real stellar atmosphere or proof of producer provenance.
 """
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
+import json
 import math
 import re
 from pathlib import Path
 
-from .atmosphere import CONFIG_SCHEMA, CONFIG_UNITS, MODEL, _digest, read_json
+from .atmosphere import CONFIG_SCHEMA, CONFIG_UNITS, MODEL, _digest, _pairs, _invalid_constant
 from .structure import _K_B, _M_U, _C, _SIGMA_SB
 
 REQUEST_SCHEMA = "stel-surface-request-v1"
@@ -307,8 +309,23 @@ def validate_surface_request(request: dict) -> dict:
     return derive_surface_request(request).config
 
 
+def _parse_finite_number(token):
+    # JSON exponent overflow and underflow to an exact identity zero must
+    # not be silently normalized before checking the canonical request hash.
+    try:
+        result = float(token)
+        nonzero = Decimal(token) != 0
+    except (OverflowError, InvalidOperation, ValueError) as exc:
+        raise SurfaceRequestError(("JSON number outside representable range",)) from exc
+    _require(math.isfinite(result) and (result != 0 or not nonzero),
+             "JSON number outside representable range")
+    return result
+
+
 def read_surface_request(path: str | Path) -> dict:
     """Read strict JSON from a file, validate the request, and return it intact."""
-    request = read_json(path)
+    with Path(path).open(encoding="utf-8") as handle:
+        request = json.load(handle, object_pairs_hook=_pairs, parse_constant=_invalid_constant,
+                            parse_float=_parse_finite_number)
     validate_surface_request(request)
     return request

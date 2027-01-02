@@ -1,0 +1,401 @@
+{
+  "protocol": "stel-surface-boundary-m2-v1",
+  "scope": "manufactured numerical compatibility only; not a calibrated stellar atmosphere",
+  "source_anchors": {
+    "atm_commit": "98c092ffbe5f7f343011ea5e513cebf34dbdd7a9",
+    "evo_commit": "97e40d9b7c6e420503cea007494d5c980248e1e6",
+    "atm_reference": "stel-atm-grey-m1-v1",
+    "evo_reference": "scripts/verify_structure.py:grey_profile"
+  },
+  "request_schema": "stel-surface-request-v1",
+  "response_schema": "stel-surface-response-v1",
+  "model": "plane_parallel_static_eddington_grey_ideal_gas",
+  "fields": {
+    "request": [
+      "schema",
+      "model",
+      "units",
+      "endpoint",
+      "eos",
+      "composition",
+      "opacity",
+      "atmosphere",
+      "provenance",
+      "request_sha256"
+    ],
+    "endpoint": [
+      "mass_g",
+      "radius_cm",
+      "luminosity_erg_s",
+      "gas_pressure_dyn_cm2",
+      "temperature_K",
+      "density_g_cm3",
+      "matching_tau"
+    ],
+    "eos": [
+      "model",
+      "pressure_kind",
+      "constants_id",
+      "constants_cgs"
+    ],
+    "constants_cgs": [
+      "k_B",
+      "m_u",
+      "G",
+      "c",
+      "sigma_SB"
+    ],
+    "composition": [
+      "kind",
+      "mean_molecular_weight",
+      "mass_fractions"
+    ],
+    "mass_fractions": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "opacity": [
+      "atmosphere_kind",
+      "interface_kind",
+      "opacity_cm2_g",
+      "interior_law"
+    ],
+    "atmosphere": [
+      "tau",
+      "top_pressure_dyn_cm2",
+      "geometry_subdivisions",
+      "angular_nodes",
+      "bottom_condition",
+      "bottom_intensity_erg_s_cm2_sr",
+      "top_incoming_erg_s_cm2_sr",
+      "manufactured_only"
+    ],
+    "producer_provenance": [
+      "engine",
+      "version",
+      "source_kind",
+      "source_sha256",
+      "case_id",
+      "scope"
+    ],
+    "response": [
+      "schema",
+      "request",
+      "grey_profile",
+      "matching",
+      "diagnostics",
+      "units",
+      "provenance",
+      "response_sha256"
+    ],
+    "diagnostics": [
+      "gravity_cm_s2",
+      "teff_K",
+      "flux_ref_erg_s_cm2",
+      "flux_emergent_erg_s_cm2",
+      "luminosity_ref_erg_s",
+      "luminosity_from_emergent_erg_s",
+      "top_pressure_implied_dyn_cm2",
+      "top_radius_bookkeeping_cm",
+      "thickness_cm",
+      "thickness_over_radius",
+      "atmosphere_mass_upper_g",
+      "atmosphere_mass_upper_over_match_mass",
+      "radiative_acceleration_fraction",
+      "density_endpoint_eos_g_cm3",
+      "density_match_over_endpoint",
+      "density_constants_expected_ratio",
+      "density_constants_normalized_residual",
+      "relative_residuals"
+    ],
+    "relative_residuals": [
+      "gravity",
+      "teff",
+      "pressure",
+      "temperature",
+      "density",
+      "endpoint_eos_density",
+      "flux",
+      "luminosity"
+    ],
+    "response_provenance": [
+      "package",
+      "version",
+      "reference",
+      "source_sha256",
+      "scope",
+      "pressure_kind",
+      "depth_convention",
+      "radius_convention",
+      "opacity_kind",
+      "constants_id"
+    ]
+  },
+  "units": {
+    "request": {
+      "mass_g": "g",
+      "radius_cm": "cm",
+      "luminosity_erg_s": "erg s^-1",
+      "gas_pressure_dyn_cm2": "dyn cm^-2",
+      "temperature_K": "K",
+      "density_g_cm3": "g cm^-3",
+      "matching_tau": "1",
+      "k_B": "erg K^-1",
+      "m_u": "g",
+      "G": "cm^3 g^-1 s^-2",
+      "c": "cm s^-1",
+      "sigma_SB": "erg s^-1 cm^-2 K^-4",
+      "mean_molecular_weight": "1",
+      "X": "1",
+      "Y": "1",
+      "Z": "1",
+      "opacity_cm2_g": "cm^2 g^-1",
+      "tau": "1",
+      "top_pressure_dyn_cm2": "dyn cm^-2",
+      "bottom_intensity_erg_s_cm2_sr": "erg s^-1 cm^-2 sr^-1",
+      "top_incoming_erg_s_cm2_sr": "erg s^-1 cm^-2 sr^-1"
+    },
+    "response": {
+      "gravity_cm_s2": "cm s^-2",
+      "teff_K": "K",
+      "flux_ref_erg_s_cm2": "erg s^-1 cm^-2",
+      "flux_emergent_erg_s_cm2": "erg s^-1 cm^-2",
+      "luminosity_ref_erg_s": "erg s^-1",
+      "luminosity_from_emergent_erg_s": "erg s^-1",
+      "top_pressure_implied_dyn_cm2": "dyn cm^-2",
+      "top_radius_bookkeeping_cm": "cm",
+      "thickness_cm": "cm",
+      "thickness_over_radius": "1",
+      "atmosphere_mass_upper_g": "g",
+      "atmosphere_mass_upper_over_match_mass": "1",
+      "radiative_acceleration_fraction": "1",
+      "density_endpoint_eos_g_cm3": "g cm^-3",
+      "density_match_over_endpoint": "1",
+      "density_constants_expected_ratio": "1",
+      "density_constants_normalized_residual": "1",
+      "relative_residuals": "1"
+    }
+  },
+  "identities": {
+    "eos_model": "ideal_gas_constant_mean_molecular_weight",
+    "pressure_kind": "gas_only",
+    "constants_id": "stel-grey-cgs-2022-v1",
+    "legacy_constants_id": "stel-evo-cgs-legacy-v1",
+    "composition_kinds": [
+      "constant_mu_proxy",
+      "mass_fractions_xyz"
+    ],
+    "atmosphere_opacity_kind": "constant_grey_true_absorption",
+    "interface_opacity_kind": "grey_true_absorption",
+    "bottom_condition": "continuation",
+    "source_kinds": [
+      "reference_recipe_sha256",
+      "source_manifest_sha256"
+    ],
+    "producer_scopes": [
+      "manufactured_reference",
+      "accepted_manufactured_interior_endpoint"
+    ],
+    "response_scope": "prescribed_grey_boundary_reference_not_observational_validation",
+    "depth_convention": "positive_inward_from_top",
+    "radius_convention": "matching_radius_reference_area_plane_parallel_bookkeeping"
+  },
+  "constants_cgs": {
+    "k_B": 1.380649e-16,
+    "m_u": 1.66053906892e-24,
+    "G": 6.6743e-08,
+    "c": 29979245800.0,
+    "sigma_SB": 5.670374419e-05
+  },
+  "legacy_m_u_g": 1.6605390666e-24,
+  "gates": {
+    "point_relative": 1e-10,
+    "positive_floor": 1e-30,
+    "geometry_relative": 1e-05,
+    "flux_relative": 1e-08,
+    "gamma_max": 0.01,
+    "max_thickness_over_radius": 0.01,
+    "max_atmosphere_mass_upper_over_match_mass": 1e-06,
+    "composition_sum_absolute": 1e-12,
+    "reference_agreement_relative": 1e-10
+  },
+  "positive_recipe": {
+    "teff_K": 5772,
+    "gravity_cm_s2": 27400,
+    "opacity_cm2_g": 0.34,
+    "mean_molecular_weight": 0.61,
+    "top_pressure_dyn_cm2": 10,
+    "radius_cm": 69570000000,
+    "tau": [
+      0,
+      1e-06,
+      0.001,
+      0.1,
+      0.6666666666666666,
+      1,
+      10,
+      100
+    ],
+    "matching_tau": [
+      0.6666666666666666,
+      10,
+      100
+    ],
+    "geometry_subdivisions": [
+      64,
+      128,
+      256,
+      512
+    ],
+    "angular_nodes": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "expected": {
+      "mass_g": 1.9869587261585482e+33,
+      "luminosity_erg_s": 3.827990903152591e+33,
+      "flux_ref_erg_s_cm2": 62938592468.288864,
+      "matching_rows": [
+        {
+          "tau": 0.6666666666666666,
+          "P": 53735.49019607842,
+          "T": 5772.0,
+          "rho": 6.830154741602225e-08
+        },
+        {
+          "tau": 10,
+          "P": 805892.3529411764,
+          "T": 9707.30821768888,
+          "rho": 6.090793365963315e-07
+        },
+        {
+          "tau": 100,
+          "P": 8058833.529411764,
+          "T": 17014.259812938126,
+          "rho": 3.4749997266099546e-06
+        }
+      ]
+    },
+    "xyz_mass_fractions": {
+      "X": 0.7154754098360656,
+      "Y": 0.2645245901639344,
+      "Z": 0.02
+    }
+  },
+  "negative_reference_recipes": {
+    "negative_implied_top": {
+      "matching_tau": 10,
+      "pressure_column_multiple": 0.9
+    },
+    "high_gamma": {
+      "matching_tau": 10,
+      "teff_K": 28860,
+      "radius_cm": 1000000000000.0
+    },
+    "thick_layer": {
+      "matching_tau": 10,
+      "radius_cm": 1000000000.0
+    },
+    "heavy_layer": {
+      "matching_tau": 10,
+      "opacity_cm2_g": 1e-06,
+      "radius_cm": 1000000000000.0
+    },
+    "legacy_constants": {
+      "matching_tau": 10
+    },
+    "finite_vacuum": {
+      "matching_tau": 0.6666666666666666,
+      "bottom_condition": "vacuum"
+    },
+    "finite_constant": {
+      "matching_tau": 0.6666666666666666,
+      "bottom_condition": "constant",
+      "intensity_over_flux": 0.22281692032865347
+    }
+  },
+  "evo_n5_actual": {
+    "radius_cm": 170021192762.01315,
+    "mass_g": 7.278682772970601e+33,
+    "luminosity_erg_s": 6.436914487646281e+45,
+    "teff_K": 4204482.076747246,
+    "temperature_K": 7071067.812670504,
+    "gas_pressure_dyn_cm2": 168367868075787.3,
+    "density_g_cm3": 0.17677669527651105,
+    "mean_molecular_weight": 0.617283950617284,
+    "mass_fractions": {
+      "X": 0.7,
+      "Y": 0.28,
+      "Z": 0.02
+    },
+    "matching_tau": 10,
+    "gravity_cm_s2": 16805.537156181257,
+    "opacity_cm2_g": 7.097912638687741e-10,
+    "flux_ref_erg_s_cm2": 1.7719920067444528e+22,
+    "gamma": 0.024964295055396348,
+    "kappaP_over_g": 7.111111103785724,
+    "top_pressure_implied_dyn_cm2": -68399446649690.34,
+    "eos_m_u_g": 1.6605390666e-24,
+    "interior_law": "prescribed_transport_power_law_not_absorption_qualified",
+    "interior_verification_max_relative": 2.475312399496943e-09,
+    "source_manifest_sha256": "012a9f25ec2ecfc562b6e12a55b40b115437a87a8d116b27691e06d886a4d6b1",
+    "source_file_sha256": {
+      "scripts/verify_structure.py": "205d20d08043a9ceef186ba4d6089f54417a2e341afd2a760cdfb29399e288ed",
+      "src/stel_evo/structure.py": "fc6535af23d4121bde6013dbea97f28d6021a95dba535a8a512f63f3f700189b",
+      "src/stel_evo/microphysics.py": "1ebb5a7e2db7d333b887859fdb9d36f0dbe7f307cc8b1aec020a7d11f21bfb55",
+      "src/stel_evo/transport.py": "2805852e5799cfb01ba9f683d4849d28f9ed5f84a03e2efb1652d5684da21fce"
+    }
+  },
+  "invalid_controls": [
+    "duplicate_json_key",
+    "nonfinite",
+    "overflowed_exponent",
+    "unknown_field",
+    "missing_field",
+    "unknown_schema",
+    "unknown_model",
+    "wrong_units",
+    "wrong_request_hash",
+    "wrong_response_hash",
+    "changed_source_fingerprint",
+    "bool_or_coerced_number",
+    "unordered_grid",
+    "nonzero_top_tau",
+    "match_not_final_node",
+    "nonpositive_match_tau",
+    "radius_mismatch",
+    "zero_luminosity",
+    "negative_pressure",
+    "nonpositive_top_pressure",
+    "negative_implied_top_pressure",
+    "pressure_mismatch",
+    "temperature_mismatch",
+    "density_mismatch",
+    "unsupported_eos",
+    "total_pressure",
+    "mismatched_constants",
+    "wrong_mu",
+    "wrong_xyz_sum",
+    "xyz_mu_mismatch",
+    "unsupported_composition",
+    "unsupported_atmosphere_opacity",
+    "unqualified_interface_opacity",
+    "opacity_mismatch",
+    "unsupported_bottom",
+    "nonzero_top_incident",
+    "manufactured_only_override",
+    "high_gamma",
+    "excessive_thickness",
+    "excessive_atmosphere_mass",
+    "vacuum_flux_mismatch",
+    "rehashed_mismatched_profile",
+    "rehashed_mismatched_match_row",
+    "rehashed_mismatched_units",
+    "rehashed_mismatched_constants",
+    "rehashed_mismatched_provenance",
+    "existing_output"
+  ]
+}

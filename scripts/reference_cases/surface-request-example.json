@@ -1,0 +1,86 @@
+{
+  "atmosphere": {
+    "angular_nodes": 256,
+    "bottom_condition": "continuation",
+    "bottom_intensity_erg_s_cm2_sr": null,
+    "geometry_subdivisions": 512,
+    "manufactured_only": false,
+    "tau": [
+      0,
+      1e-06,
+      0.001,
+      0.1,
+      0.6666666666666666,
+      1,
+      10
+    ],
+    "top_incoming_erg_s_cm2_sr": 0,
+    "top_pressure_dyn_cm2": 10
+  },
+  "composition": {
+    "kind": "constant_mu_proxy",
+    "mass_fractions": null,
+    "mean_molecular_weight": 0.61
+  },
+  "endpoint": {
+    "density_g_cm3": 6.090793365963317e-07,
+    "gas_pressure_dyn_cm2": 805892.3529411765,
+    "luminosity_erg_s": 3.827990903152591e+33,
+    "mass_g": 1.9869587261585485e+33,
+    "matching_tau": 10.0,
+    "radius_cm": 69570000000.0,
+    "temperature_K": 9707.30821768888
+  },
+  "eos": {
+    "constants_cgs": {
+      "G": 6.6743e-08,
+      "c": 29979245800.0,
+      "k_B": 1.380649e-16,
+      "m_u": 1.66053906892e-24,
+      "sigma_SB": 5.670374419e-05
+    },
+    "constants_id": "stel-grey-cgs-2022-v1",
+    "model": "ideal_gas_constant_mean_molecular_weight",
+    "pressure_kind": "gas_only"
+  },
+  "model": "plane_parallel_static_eddington_grey_ideal_gas",
+  "opacity": {
+    "atmosphere_kind": "constant_grey_true_absorption",
+    "interface_kind": "grey_true_absorption",
+    "interior_law": "prescribed_constant_grey_true_absorption",
+    "opacity_cm2_g": 0.34
+  },
+  "provenance": {
+    "case_id": "grey_5772_tau_1",
+    "engine": "independent_manufactured_reference",
+    "scope": "manufactured_reference",
+    "source_kind": "reference_recipe_sha256",
+    "source_sha256": "a328fead504021d3c9f8db7ba96d1ee731f8114f4309b2408bf43767f468d8d7",
+    "version": "stel-surface-boundary-m2-v1"
+  },
+  "request_sha256": "f1eb9e9e7f15795fab5c48d57e561554ee62a53179d7bb59ce252c97b1f5e496",
+  "schema": "stel-surface-request-v1",
+  "units": {
+    "G": "cm^3 g^-1 s^-2",
+    "X": "1",
+    "Y": "1",
+    "Z": "1",
+    "bottom_intensity_erg_s_cm2_sr": "erg s^-1 cm^-2 sr^-1",
+    "c": "cm s^-1",
+    "density_g_cm3": "g cm^-3",
+    "gas_pressure_dyn_cm2": "dyn cm^-2",
+    "k_B": "erg K^-1",
+    "luminosity_erg_s": "erg s^-1",
+    "m_u": "g",
+    "mass_g": "g",
+    "matching_tau": "1",
+    "mean_molecular_weight": "1",
+    "opacity_cm2_g": "cm^2 g^-1",
+    "radius_cm": "cm",
+    "sigma_SB": "erg s^-1 cm^-2 K^-4",
+    "tau": "1",
+    "temperature_K": "K",
+    "top_incoming_erg_s_cm2_sr": "erg s^-1 cm^-2 sr^-1",
+    "top_pressure_dyn_cm2": "dyn cm^-2"
+  }
+}

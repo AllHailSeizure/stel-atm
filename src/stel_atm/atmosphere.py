@@ -219,12 +219,22 @@ def _invalid_constant(value):
     raise ValueError(f"nonfinite JSON value: {value}")
 
 
+def _parse_json_float(token):
+    # Check the wire significand before floating-point conversion can erase
+    # a nonzero value. json.load supplies only valid JSON numeric tokens.
+    nonzero = any(digit in token.lower().split("e", 1)[0] for digit in "123456789")
+    value = float(token)
+    if not math.isfinite(value) or (value == 0 and nonzero):
+        raise ValueError("JSON number outside representable range")
+    return value
+
+
 def read_json(path: str | Path) -> dict:
-    """Load JSON strictly: duplicate keys and nonfinite numbers are invalid."""
+    """Load strict JSON without silently normalizing nonzero wire values to zero."""
     with Path(path).open(encoding="utf-8") as handle:
         value = json.load(handle, object_pairs_hook=_pairs,
-                          parse_constant=_invalid_constant)
-    _canonical(value)  # catches overflowed exponent values such as 1e999
+                          parse_constant=_invalid_constant, parse_float=_parse_json_float)
+    _canonical(value)
     if not isinstance(value, dict):
         raise ValueError("JSON document must be an object")
     return value

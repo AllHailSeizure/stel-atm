@@ -2,15 +2,57 @@
 
 **Stellar Atmosphere Engine**, part of the STEL kit.
 
-STEL-ATM is a standalone Python engine for calculating the physical structure and emergent radiation of stellar atmospheres. STEL-EVO evolves the stellar interior; STEL-ATM describes the outer layers and the spectrum a model star emits. Simularity is the virtual observatory that can apply instruments to engine outputs. Neither STEL-EVO nor Simularity is a runtime dependency of this engine.
+STEL-ATM is a standalone Python engine for calculating stellar atmosphere
+structure and emergent radiation. STEL-EVO evolves the interior; STEL-ATM
+models the outer layers. The longer-term aim is to exchange physical boundary
+and spectral data with STEL-EVO and the Simularity virtual observatory, but
+neither is a runtime dependency and the coupling is not implemented yet.
 
 ## Current status
 
-Initial project scaffold. No scientific solver, observational validation, or released package is claimed yet.
+[M1](https://github.com/AllHailSeizure/stel-atm/milestone/1) is complete. The
+engine implements a one-dimensional, plane-parallel, static grey LTE
+reference atmosphere with constant gravity, true absorption opacity and
+prescribed ideal-gas mean molecular weight.
 
-M1 establishes a one-dimensional, plane-parallel, static, grey LTE reference atmosphere with constant gravity and absorption opacity and prescribed ideal-gas mean molecular weight. It includes explicitly approximate Eddington temperature structure, exact manufactured formal-transfer solutions, limb intensity and surface flux verification. Frequency-dependent opacities, realistic line spectra, convection, spherical extension, scattering, NLTE and atmospheric dynamics are later research, not current capabilities.
+- Hydrostatic pressure, temperature, density and relative geometric depth.
+- Signed formal absorption transfer, limb intensity and emergent bolometric
+  flux with explicit finite-bottom boundary conditions.
+- Portable JSON configuration and profile output with explicit cgs units,
+  matching-depth rows, source fingerprints and numerical replay verification.
 
-See the [M1 reference specification](docs/m1-reference.md), [milestones](https://github.com/AllHailSeizure/stel-atm/milestones), and [project wiki](https://github.com/AllHailSeizure/stel-atm/wiki).
+The manufactured reference suite verifies analytic structure, transfer and
+flux, including an independent nonlinear transfer holdout. The prescribed
+Eddington temperature law is approximate: this is not exact radiative
+equilibrium or a validation against real stellar spectra. Frequency-dependent
+opacities, realistic spectral lines, convection, spherical extension,
+scattering, NLTE and atmospheric dynamics are future research. No package
+release has been published yet.
+
+## Quickstart
+
+With Python 3.11+ in an activated virtual environment, clone the repository,
+then run from its root:
+
+```sh
+python -m pip install .
+mkdir ../stel-atm-example
+python -c "import shutil; shutil.copyfile('scripts/reference_cases/grey-config-example.json', '../stel-atm-example/grey-config-example.json')"
+cd ../stel-atm-example
+stel-atm solve --config grey-config-example.json --output atmosphere.json
+stel-atm verify --profile atmosphere.json
+```
+
+Use a new working directory and output filename; the solver will not overwrite
+an existing profile. The example is a manufactured 5772 K grey atmosphere,
+not a calibrated solar atmosphere. The verifier checks the output against
+the same model and code fingerprint, not observations.
+
+See the [M1 reference specification](docs/m1-reference.md),
+[portable atmosphere format](docs/portable-atmosphere.md),
+[example configuration](scripts/reference_cases/grey-config-example.json),
+[milestones](https://github.com/AllHailSeizure/stel-atm/milestones), and
+[project wiki](https://github.com/AllHailSeizure/stel-atm/wiki).
 
 ## Development
 

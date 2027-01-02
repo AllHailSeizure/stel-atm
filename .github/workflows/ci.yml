@@ -64,6 +64,10 @@ jobs:
           test "${#reference_script[@]}" = 1
           test -f "${reference_script[0]}"
           python "${reference_script[0]}"
+          boundary_reference=("$RUNNER_TEMP/reference-sdist/"*/scripts/verify_surface_boundary_reference.py)
+          test "${#boundary_reference[@]}" = 1
+          test -f "${boundary_reference[0]}"
+          python "${boundary_reference[0]}"
       - name: Run full suite against each isolated installed distribution
         run: |
           # Check both artifacts separately; editable installs can conceal omissions.

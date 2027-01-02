@@ -123,7 +123,7 @@ def _short_weights(x: float) -> tuple[float, ...]:
 
 def _long_weights(x: float) -> tuple[float, ...]:
     # M_k = integral_0^1 x exp(-x*t) t^k dt.  The recurrence is
-    # well-conditioned for x > 4, including infinite optical thickness.
+    # well-conditioned for x > 4, for the representable moment range.
     e = math.exp(-x)
     inv = 1 / x
     m0 = -math.expm1(-x)
@@ -153,15 +153,37 @@ def _transmitted(incoming: float, x: float) -> float:
     return incoming * math.exp(-remaining)
 
 
-def _advance(incoming: float, controls: tuple[float, ...], x: float) -> float:
+def _very_thick_terms(controls: tuple[float, ...], width: float, mu: float):
+    # For x=width/mu >= 1e100, the positive Bernstein integrals have
+    # leading terms (1, 3/x, 6/x**2, 6/x**3). Relative corrections to
+    # each are O(1/x) (at most 4/x to first order); the finite upper
+    # limit's exponential tail is negligible even for max-float sources.
+    # Keep mu/width as a mantissa/exponent pair: forming x, 1/x or its
+    # powers separately can overflow/underflow before source multiplication.
+    wm, we = math.frexp(width)
+    mm, me = math.frexp(mu)
+    ratio = mm / wm
+    exponent = me - we
+    yield controls[0]
+    for degree, factor in enumerate((3., 6., 6.), 1):
+        sm, se = math.frexp(controls[degree])
+        yield math.ldexp(factor * sm * ratio**degree, se + degree * exponent)
+
+
+def _advance(incoming: float, controls: tuple[float, ...],
+             width: float, mu: float) -> float:
     # controls[0] is nearest the output node, controls[3] the incident node.
-    weights = _short_weights(x) if x <= 4 else _long_weights(x)
-    emitted = -math.expm1(-x)
+    x = width / mu
     # Weight each term before summing so nonnegative values near the highest
     # representable float do not overflow through an unweighted intermediate.
     try:
-        result = math.fsum([_transmitted(incoming, x)]
-                           + [emitted * (w * s) for w, s in zip(weights, controls)])
+        if x >= 1e100:
+            result = math.fsum(_very_thick_terms(controls, width, mu))
+        else:
+            weights = _short_weights(x) if x <= 4 else _long_weights(x)
+            emitted = -math.expm1(-x)
+            result = math.fsum([_transmitted(incoming, x)]
+                               + [emitted * (w * s) for w, s in zip(weights, controls)])
     except OverflowError as exc:
         raise ValueError("intensity exceeds supported floating-point range") from exc
     if not math.isfinite(result) or result < 0:
@@ -212,9 +234,9 @@ def formal_intensity(
     if direction > 0:
         answer[-1] = lower
         for i in range(len(widths) - 1, -1, -1):
-            answer[i] = _advance(answer[i+1], controls[i], widths[i] / v)
+            answer[i] = _advance(answer[i+1], controls[i], widths[i], v)
     else:
         answer[0] = upper
         for i, h in enumerate(widths):
-            answer[i+1] = _advance(answer[i], controls[i][::-1], h / v)
+            answer[i+1] = _advance(answer[i], controls[i][::-1], h, v)
     return tuple(answer)

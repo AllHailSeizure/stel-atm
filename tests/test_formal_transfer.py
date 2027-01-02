@@ -234,3 +234,45 @@ def test_absorption_preserves_representable_thick_cell_boundary(mu, depth, incid
             assert result == 0
         else:
             assert abs(result-expected) <= max(1e-10*expected, math.ulp(expected))
+@pytest.mark.parametrize("depth, amplitude, v", [
+    (1e300, 1e300, .1),
+    (1e308, 1e308, .1),
+    (1e308, 1e308, 1.),
+    (100., 1e300, 1e-307),
+    (1e250, 1e308, 1e-160),
+    (1e-100, 1e-100, 1e-200),
+])
+@pytest.mark.parametrize("sign", [1., -1.])
+def test_thick_affine_emission_preserves_scaled_contribution(depth, amplitude, v, sign):
+    from decimal import Decimal, localcontext
+    # Both incident boundaries vanish; analytic limiting integral is A*mu/D.
+    # For all these cases x >= 1e100, so the omitted (1+x)*exp(-x)
+    # factor is below binary64 precision even after multiplication by A.
+    with localcontext() as ctx:
+        ctx.prec = 90
+        expected = float(Decimal.from_float(amplitude) * Decimal.from_float(v)
+                         / Decimal.from_float(depth))
+    source = [0., amplitude] if sign > 0 else [amplitude, 0.]
+    actual = formal_intensity([0., depth], source, sign*v,
+                              top_incoming=0., bottom_outgoing=0.)
+    assert actual[-1 if sign > 0 else 0] == 0.
+    assert actual[0 if sign > 0 else -1] == pytest.approx(
+        expected, rel=2e-14, abs=0)
+@pytest.mark.parametrize("degree, depth, v", [
+    (1, 1e250, 1e-160),
+    (2, 1e200, 1.),
+    (3, 1e150, 1.),
+])
+def test_very_thick_bernstein_terms_weight_before_underflow(degree, depth, v):
+    from decimal import Decimal, localcontext
+    from stel_atm.transfer import _advance
+    amplitude = 1e308
+    controls = tuple(amplitude if i == degree else 0. for i in range(4))
+    # Direct monomial integral on the half-line, multiplied by the
+    # Bernstein coefficient. Remaining polynomial terms are < 4/x relative.
+    with localcontext() as ctx:
+        ctx.prec = 90
+        expected = float(Decimal.from_float(amplitude)
+                         * math.comb(3, degree) * math.factorial(degree)
+                         * (Decimal.from_float(v) / Decimal.from_float(depth))**degree)
+    assert _advance(0., controls, depth, v) == pytest.approx(expected, rel=2e-14, abs=0)

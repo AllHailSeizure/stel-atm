@@ -195,6 +195,59 @@ def test_strict_json(tmp_path,text):
         read_json(p)
 
 
+@pytest.mark.parametrize("token", ["1e-999", "-1e-999", "2e-324", "-2e-324"])
+def test_read_json_rejects_nonzero_underflow(tmp_path, token):
+    path = tmp_path / "underflow.json"
+    path.write_text('{"number":' + token + '}', encoding="utf-8")
+    with pytest.raises(ValueError, match="representable range"):
+        read_json(path)
+
+
+@pytest.mark.parametrize("token, expected", [
+    ("0.0", 0.0), ("-0.0", -0.0), ("0e-999", 0.0),
+    ("5e-324", 5e-324), ("-5e-324", -5e-324), ("1.5", 1.5),
+])
+def test_read_json_retains_representable_numbers(tmp_path, token, expected):
+    path = tmp_path / "representable.json"
+    path.write_text('{"number":' + token + '}', encoding="utf-8")
+    value = read_json(path)["number"]
+    assert value == expected
+    assert math.copysign(1., value) == math.copysign(1., expected)
+
+
+def test_installed_cli_rejects_wire_underflow_before_physics(tmp_path, config):
+    config["radiation"]["bottom_condition"] = "constant"
+    config["radiation"]["bottom_intensity_erg_s_cm2_sr"] = 0.0
+    text = json.dumps(config)
+    assert '"bottom_intensity_erg_s_cm2_sr": 0.0' in text
+    path = tmp_path / "config.json"
+    path.write_text(text.replace('"bottom_intensity_erg_s_cm2_sr": 0.0',
+                                 '"bottom_intensity_erg_s_cm2_sr": -1e-999'),
+                    encoding="utf-8")
+    absent = tmp_path / "absent.json"
+    result = subprocess.run([sys.executable, "-I", "-m", "stel_atm", "solve",
+                             "--config", str(path), "--output", str(absent)],
+                            cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 2
+    assert "representable range" in result.stderr
+    assert not absent.exists()
+
+def test_installed_cli_rejects_wire_underflow_before_digest(tmp_path, config):
+    # Retain both original digest values: the stored document's depth origin
+    # must not be silently changed to match them.
+    raw = json.dumps(solve_atmosphere(config))
+    assert '"depth_cm": [0.0,' in raw
+    forged = tmp_path / "forged.json"
+    forged.write_text(raw.replace('"depth_cm": [0.0,', '"depth_cm": [1e-999,', 1),
+                      encoding="utf-8")
+    result = subprocess.run([sys.executable, "-I", "-m", "stel_atm", "verify",
+                             "--profile", str(forged)], cwd=tmp_path,
+                            capture_output=True, text=True)
+    assert result.returncode == 2
+    assert "representable range" in result.stderr
+    assert "Verified" not in result.stdout
+
+
 def test_installed_cli_outside_checkout(tmp_path):
     path = tmp_path/"config.json"
     path.write_bytes(EXAMPLE.read_bytes())

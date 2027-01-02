@@ -117,7 +117,7 @@ def solve_grey_structure(
         raise ValueError("geometry_subdivisions must be an even integer >= 2")
     if not isinstance(manufactured_only, bool):
         raise ValueError("manufactured_only must be a bool")
-    if isinstance(tau, (str, bytes, Mapping, Set)):
+    if isinstance(tau, (str, bytes, bytearray, Mapping, Set)):
         raise ValueError("tau must be an ordered optical-depth grid")
     try:
         optical_depths = tuple(_finite_real(t, "tau") for t in tau)

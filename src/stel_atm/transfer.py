@@ -4,7 +4,7 @@ Optical depth is dimensionless and grows inward from zero, mu is the signed
 outward direction cosine, and intensities and source share the same units.
 No scattering, source iteration, or equilibrium solution is performed.
 """
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Set
 import math
 
 # Eight-point Gauss-Legendre on [0, 1], used only for short optical distances.
@@ -29,6 +29,8 @@ def _number(value: float, name: str) -> float:
 
 
 def _vector(values: Iterable[float], name: str) -> tuple[float, ...]:
+    if isinstance(values, (str, bytes, bytearray, Mapping, Set)):
+        raise ValueError(f"{name} must be an ordered numeric sequence")
     try:
         return tuple(_number(value, name) for value in values)
     except TypeError as exc:
@@ -172,7 +174,8 @@ def formal_intensity(
     explicitly supplied even though only the incident one enters a given ray.
 
     Tau must begin at zero with at least two strictly increasing finite nodes.
-    Source must have exactly one finite, nonnegative value per node. Invalid
+    Source must have exactly one finite, nonnegative value per node. Both inputs
+    must be ordered numeric iterables, not mappings, sets or text/byte containers. Invalid
     inputs and unsupported floating-point derivative ranges raise ValueError.
     The result has input ordering, and no units are silently converted.
     """

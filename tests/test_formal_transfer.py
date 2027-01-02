@@ -207,3 +207,30 @@ def test_extreme_grazing_and_thin_positive():
         result=formal_intensity([0,1e-5,.01,1,100],[0,12,0,10,0],mu,
                                 top_incoming=.7,bottom_outgoing=3)
         assert all(0<=x<=12 for x in result)
+
+
+@pytest.mark.parametrize("mu", [1., -1.])
+@pytest.mark.parametrize("depth, incident, source", [
+    (700., 1e100, 0.), (740., 1e100, 0.), (750., 1e100, 0.),
+    (800., 1e100, 1e-250), (1400., 1e308, 0.),
+    (1450., 1e308, 0.), (1500., 1e308, 0.),
+])
+def test_absorption_preserves_representable_thick_cell_boundary(mu, depth, incident, source):
+    from decimal import Decimal, localcontext
+    with localcontext() as ctx:
+        ctx.prec = 90
+        a = (-Decimal.from_float(depth)).exp()
+        s = Decimal.from_float(source)
+        expected = float(Decimal.from_float(incident)*a + s*(1-a))
+    top, bottom = (0., incident) if mu > 0 else (incident, 0.)
+    index = 0 if mu > 0 else -1
+    results = [
+        formal_intensity(grid, [source]*len(grid), mu,
+                         top_incoming=top, bottom_outgoing=bottom)[index]
+        for grid in ([0., depth], [0., depth/2, depth])
+    ]
+    for result in results:
+        if expected == 0:
+            assert result == 0
+        else:
+            assert abs(result-expected) <= max(1e-10*expected, math.ulp(expected))

@@ -194,6 +194,10 @@ def validate_profile(payload: dict) -> None:
     profile = content["profile"]
     if profile["tau"] != content["config"]["tau"]:
         raise ValueError("optical-depth coordinates differ from configuration")
+    # The radiation bottom is the copied final mesh coordinate, not an
+    # independently computed observable subject to replay roundoff.
+    if content["radiation"]["bottom_tau"] != profile["tau"][-1]:
+        raise ValueError("radiation bottom_tau differs from the exact final profile node")
     for key in ("tau", "column_g_cm2", "pressure_dyn_cm2", "depth_cm"):
         if any(b <= a for a, b in zip(profile[key], profile[key][1:])):
             raise ValueError(f"profile {key} is not strictly ordered")

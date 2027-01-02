@@ -54,14 +54,17 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then py="$RUNNER_TEMP/wheel/Scripts/python.exe"; else py="$RUNNER_TEMP/wheel/bin/python"; fi
           "$py" -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          "$py" "$GITHUB_WORKSPACE/scripts/wheel_smoke.py"
+          "$py" "$GITHUB_WORKSPACE/scripts/wheel_smoke.py" --surface-evidence "$RUNNER_TEMP/m2-wheel-identity.json"
       - name: Test installed source distribution outside checkout
         run: |
           python -m venv "$RUNNER_TEMP/sdist"
           if [ "$RUNNER_OS" = "Windows" ]; then py="$RUNNER_TEMP/sdist/Scripts/python.exe"; else py="$RUNNER_TEMP/sdist/bin/python"; fi
           "$py" -m pip install dist/*.tar.gz
           cd "$RUNNER_TEMP"
-          "$py" "$GITHUB_WORKSPACE/scripts/wheel_smoke.py"
+          "$py" "$GITHUB_WORKSPACE/scripts/wheel_smoke.py" --surface-evidence "$RUNNER_TEMP/m2-sdist-identity.json"
+      - name: Compare standalone wheel and sdist surface exchange identity
+        run: |
+          cmp "$RUNNER_TEMP/m2-wheel-identity.json" "$RUNNER_TEMP/m2-sdist-identity.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: distributions-${{ matrix.os }}

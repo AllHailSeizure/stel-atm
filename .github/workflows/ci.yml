@@ -68,6 +68,10 @@ jobs:
           test "${#boundary_reference[@]}" = 1
           test -f "${boundary_reference[0]}"
           python "${boundary_reference[0]}"
+          boundary_example=("$RUNNER_TEMP/reference-sdist/"*/scripts/reference_cases/surface-request-example.json)
+          test "${#boundary_example[@]}" = 1
+          test -f "${boundary_example[0]}"
+          cmp "${boundary_example[0]}" scripts/reference_cases/surface-request-example.json
       - name: Run full suite against each isolated installed distribution
         run: |
           # Check both artifacts separately; editable installs can conceal omissions.

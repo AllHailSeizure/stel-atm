@@ -246,3 +246,57 @@ manufactured producer endpoint with compatible EOS/constants/assumptions
 before claiming STEL-EVO compatibility, in addition to standalone installed
 wheel and source archive exchange tests. Keep cross-engine claim open if
 blocked; no physical spectra, real stellar coupling or package release.
+## Installed standalone CLI (surface v1)
+
+The versioned commands preserve the M1 `solve --config ... --output ...`
+and `verify --profile ...` workflow unchanged. Use a working directory
+outside either source checkout and an environment with only the installed
+STEL-ATM distribution. For an independent manufactured example, copy
+[surface-request-example.json](../scripts/reference_cases/surface-request-example.json)
+from the source archive to that directory. It is the sealed tau=10 request
+from the frozen reference driver's `positive_requests()[1]`, not a result
+from STEL-EVO. The request explicitly includes the cgs endpoint, optical
+depth grid, gas-pressure semantics, EOS/constants and opacity identities,
+composition, boundary settings and producer provenance described above.
+
+```sh
+stel-atm solve-surface-v1 --request surface-request-example.json --output surface-response.json
+stel-atm verify-surface-v1 --request surface-request-example.json --response surface-response.json
+```
+
+`python -m stel_atm` accepts the same versioned commands. The consumer must
+retain the original request separately and supply it when verifying; the
+embedded request is not a substitute for an independently retained input.
+Successful verification prints `Verified manufactured matching-surface
+response (v1)`. A rejected request or response exits with status 2 and a
+diagnostic on stderr; an incompatible or malformed request does not create
+an output. The output path is exclusively created after numerical and
+identity verification, never overwritten, including when it names the input
+request. No hidden defaults or automatic unit conversions, no requirement to
+install the producing engine. Preserve the request and response together
+for reproducibility. Source fingerprints and canonical hashes detect changed
+content and model identity, not author authenticity.
+
+Inspect the ordinary JSON response for the explicit sealed request,
+unchanged M1 `grey_profile`, exact final `matching` row, diagnostics,
+units (including dimensionless tau and cgs pressure, temperature and
+density), provenance, and `response_sha256`. The diagnostics report
+independently verified matching state and actual emergent **bolometric**
+flux at the common matching-radius reference area; they are not a spectrum.
+All applicability limits still apply. The original actual EVO n=5
+negative case remains incompatible; the separate
+[STEL-EVO producer qualification](https://github.com/AllHailSeizure/stel-evo/issues/104)
+must establish an accepted compatible manufactured interior endpoint with
+identical declared constants and assumptions before asserting any genuine
+cross-engine match. Standalone CLI qualification alone does not close that
+scientific acceptance condition.
+
+The distribution smoke runs both the installed console and the installed
+module outside the checkout in an environment without STEL-EVO. It regenerates
+the independent positive request, checks it is byte-identical to the example,
+solves and verifies through the CLI, and records the request/response file
+and canonical SHA-256s. The Wheels workflow builds and installs the wheel and
+sdist in separate environments and compares those compact identities on each
+platform; full installed tests also exercise independently prescribed positive
+and negative cases and malformed/displaced requests and responses. No large
+run, new model, observation, or release is implied.

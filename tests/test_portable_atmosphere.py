@@ -286,3 +286,53 @@ def test_manufactured_flag_preserved(config):
     assert output["manufactured_only"] is True
     assert output["radiative_acceleration_fraction"] > .01
     validate_profile(output)
+
+
+@pytest.fixture
+def close_radiation_boundary():
+    from stel_atm.surface_response import solve_surface_response
+    q = read_json(Path(__file__).resolve().parents[1] /
+                  "scripts/reference_cases/surface-request-example.json")
+    q["atmosphere"]["tau"].insert(-1, 9.9999999995)
+    q.pop("request_sha256")
+    q["request_sha256"] = hashlib.sha256(json.dumps(
+        q, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")).hexdigest()
+    return q, solve_surface_response(q)
+
+
+@pytest.mark.parametrize("wrong", ["penultimate", "nextafter", "far"])
+def test_radiation_bottom_must_be_exact_final_node(close_radiation_boundary, wrong):
+    q, response = close_radiation_boundary
+    profile = response["grey_profile"]
+    assert profile["radiation"]["bottom_tau"] == profile["profile"]["tau"][-1] == 10.
+    validate_profile(profile)
+    bad = copy.deepcopy(profile)
+    bad["radiation"]["bottom_tau"] = {
+        "penultimate": q["atmosphere"]["tau"][-2],
+        "nextafter": math.nextafter(10., math.inf),
+        "far": 9.9,
+    }[wrong]
+    resign(bad)
+    with pytest.raises(ValueError, match="bottom"):
+        validate_profile(bad)
+
+
+@pytest.mark.parametrize("wrong", ["penultimate", "nextafter"])
+def test_m2_rehashed_wrong_radiation_bottom_rejects(close_radiation_boundary, wrong):
+    from stel_atm.surface_response import SurfaceResponseError
+    from stel_atm.surface_verify import verify_surface_response
+    q, response = close_radiation_boundary
+    original = copy.deepcopy(q)
+    verify_surface_response(q, response)
+    bad = copy.deepcopy(response)
+    profile = bad["grey_profile"]
+    profile["radiation"]["bottom_tau"] = (
+        q["atmosphere"]["tau"][-2] if wrong == "penultimate"
+        else math.nextafter(10., math.inf))
+    resign(profile)
+    bad.pop("response_sha256")
+    bad["response_sha256"] = hashlib.sha256(json.dumps(
+        bad, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")).hexdigest()
+    with pytest.raises(SurfaceResponseError, match="profile validation"):
+        verify_surface_response(q, bad)
+    assert q == original

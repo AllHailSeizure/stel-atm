@@ -304,6 +304,17 @@ def verify_surface_response(request: dict, response: dict) -> dict:
             "luminosity":abs(emitted/e["luminosity_erg_s"]-1),
         }
         _require(normalized<=POINT_RELATIVE,"density ratio differs from identical constants")
+        # Independently test each strictly positive endpoint identity with
+        # its actual magnitude, not the diagnostic denominator floor.
+        # Decimal endpoint arithmetic above provides a separate EOS check.
+        for key,actual,expected in (
+            ("pressure",node["pressure_dyn_cm2"],e["gas_pressure_dyn_cm2"]),
+            ("temperature",node["temperature_K"],e["temperature_K"]),
+            ("density",mir,e["density_g_cm3"]),
+            ("endpoint_eos_density",q["endpoint_eos"],e["density_g_cm3"]),
+        ):
+            _require(abs(actual-expected)/expected<=POINT_RELATIVE,
+                     f"independent {key} positive identity mismatch")
         for key,value in residuals.items():
             limit=FLUX_RELATIVE if key in ("flux","luminosity") else POINT_RELATIVE
             _require(value<=limit,f"independent {key} residual exceeds {limit:g}")

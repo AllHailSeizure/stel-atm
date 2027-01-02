@@ -113,6 +113,10 @@ the declared EOS. Never substitute total pressure or subtract an unstated
 radiation contribution. Compare `P_m,T_m,rho_m` to the actual returned
 M1 matching row, with relative error <=1e-10 (normalization
 max(abs(reference),1e-30), exact zero for zero-valued identity fields).
+For strictly positive matching P/T/rho and endpoint EOS density, the same
+1e-10 point tolerance also applies to the unfloored dimensionless relative
+difference. This prevents the reporting floor from disguising inconsistent
+positive values below 1e-30; the frozen reported residuals are unchanged.
 Gamma must be <=.01; manufactured high-Gamma M1 controls may still run
 through M1 alone but cannot pass the M2 request.
 

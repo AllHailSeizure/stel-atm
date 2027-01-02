@@ -4,6 +4,7 @@ import hashlib
 from importlib.resources import files
 import json
 import math
+from pathlib import Path
 
 import pytest
 
@@ -251,3 +252,47 @@ def test_response_has_no_mutable_alias_to_request_or_matching_row():
     result["matching"]["temperature_K"]+=100
     assert request==P[1]
     assert result["grey_profile"]["matching"][0]["temperature_K"] != result["matching"]["temperature_K"]
+
+
+def test_accidental_adjacent_geometry_agreement_is_not_qualification():
+    """An ordinary two-node request can fool the adjacent Simpson control."""
+    from stel_atm.surface_verify import verify_surface_response
+
+    q = json.loads((Path(__file__).resolve().parents[1] /
+                    "scripts/reference_cases/surface-request-example.json").read_text(encoding="utf-8"))
+    a, e, c = q["atmosphere"], q["endpoint"], q["eos"]["constants_cgs"]
+    k, mu = q["opacity"]["opacity_cm2_g"], q["composition"]["mean_molecular_weight"]
+    g = c["G"] * e["mass_g"] / e["radius_cm"]**2
+    D, s = 100., .00188
+    a.update(tau=[0., D], top_pressure_dyn_cm2=s*g/k, geometry_subdivisions=2)
+    e.update(matching_tau=D, gas_pressure_dyn_cm2=g*(s+D)/k,
+             temperature_K=5772.*(.5+.75*D)**.25)
+    e["density_g_cm3"] = (e["gas_pressure_dyn_cm2"]*mu*c["m_u"] /
+                          (c["k_B"]*e["temperature_K"]))
+    q = seal_request(q)
+
+    # Independent adaptive integral in original tau, not either Simpson
+    # profile: (k_B*Teff/(mu*m_u*g))*(.5+.75*tau)**.25/(s+tau).
+    # Direct quadrature in issue #33, estimated absolute error <5e-6 cm.
+    exact_depth = 395136399.85293
+    two = solve_atmosphere(derive_surface_request(q).config)["profile"]["depth_cm"][-1]
+    four_q = deepcopy(q)
+    four_q["atmosphere"]["geometry_subdivisions"] = 4
+    four_q = seal_request(four_q)
+    four = solve_atmosphere(derive_surface_request(four_q).config)["profile"]["depth_cm"][-1]
+    assert abs(two/four-1) < response.GEOMETRY_RELATIVE
+    assert abs(two/exact_depth-1) > 100*response.GEOMETRY_RELATIVE
+    unchanged = deepcopy(q)
+    with pytest.raises(response.SurfaceResponseError, match="independent geometric depth residual"):
+        response.solve_surface_response(q)
+    assert q == unchanged
+    # Only the declared subdivision count changes; no substitute resolution.
+    for n in (16, 64):
+        fine_q = deepcopy(q)
+        fine_q["atmosphere"]["geometry_subdivisions"] = n
+        fine_q = seal_request(fine_q)
+        result = response.solve_surface_response(fine_q)
+        assert result["request"] == fine_q
+        assert result["grey_profile"]["config"]["geometry_subdivisions"] == n
+        assert abs(result["matching"]["depth_cm"]/exact_depth-1) <= response.GEOMETRY_RELATIVE
+        verify_surface_response(fine_q, result)
